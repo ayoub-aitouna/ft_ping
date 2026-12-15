@@ -3,7 +3,6 @@
 double get_round_time(struct timespec start)
 {
     struct timespec end;
-    struct timespec diff;
 
     clock_gettime(CLOCK_MONOTONIC, &end);
     return (float)(end.tv_sec - start.tv_sec) * 1000 +
@@ -42,16 +41,12 @@ int time_cmp(struct timeval *next)
     return timercmp(&now, next, >=);
 }
 
+
+// update petential
 struct timeval get_timeout(double interval)
 {
     struct timeval timeout;
     gettimeofday(&timeout, NULL);
     timeout.tv_sec += (int)interval;
-    timeout.tv_usec += (int)(interval * 1e6);
-    if (timeout.tv_usec >= 1e6)
-    {
-        timeout.tv_usec %= (int)1e6;
-        timeout.tv_sec += (int)interval / 1e6;
-    }
     return timeout;
 }

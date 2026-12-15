@@ -8,9 +8,9 @@ STRIP = strip
 
 SRC = $(wildcard src/*.c src/**/*.c)
 	
-CFLAGS = -MMD -MP
+CFLAGS = -Wall -Wextra  -MMD -MP
 
-LDFLAGS = 
+LDFLAGS = -lm
 
 TARGET_NAME = ft_ping
 
@@ -32,7 +32,7 @@ LOG_DIR = logs/$(CFG)
 OBJS_DIR = $(BUILD_DIR)/objs
 TARGET = ${BIN_DIR}/${TARGET_NAME}
 OBJS=$(patsubst %.c, $(OBJS_DIR)/%.o, ${SRC})
-DEPS=$(patsubst %.c, $(OBJS_DIR)/%.d, ${SRC})
+DEPS=$(OBJS:.o=.d)
 
 .PHONY: all
 all: ${TARGET}
@@ -42,22 +42,20 @@ inform:
 ifneq ($(CFG),release)
 ifneq ($(CFG),debug)
 	@echo "┌---------------------------------------------------------------------┐"
-	@echo "|                                                                     │" 
-	@echo "| invalide configuration "$(CFG)" specified.                            │"
-	@echo "| Possible choised for configuration are 'CFG=release' and 'CFG=debug'│"
-	@echo "|                                                                     │"
+	@echo "│                                                                     │" 
+	@echo "  invalide configuration "$(CFG)" specified.                           "
+	@echo "│ Possible choised for configuration are 'CFG=release' and 'CFG=debug'│"
+	@echo "│                                                                     │"
 	@echo "└---------------------------------------------------------------------┘"
 	@exit 1
 endif
 endif
-	@echo "---------------------------------------------------------------------┘"
-	@echo ""
+
 
 ${TARGET}: ${OBJS} | inform
 	mkdir -p ${dir $@}
-	$(LD) $(LDFLAGS) -o $@.debug $(OBJS)
+	$(LD)  -o $@.debug $(OBJS) $(LDFLAGS)
 	$(STRIP) $@.debug -o $@
-	@ln -fs ${TARGET} ${TARGET_NAME} 
 
 $(OBJS_DIR)/%.o: %.c | inform
 	@mkdir -p ${dir $@}
@@ -86,16 +84,16 @@ install: ${TARGET}
 spinup:
 	@echo "Staring Docker Container" 
 	@docker build -t ft_ping .
-	@docker run -v $${PWD}:/app -it ft_ping zsh
-
+	@docker run --network none -v $${PWD}:/app -it ft_ping zsh
+	
 .PHONY: check
 check:  ${TARGET}
 	@mkdir -p ${LOG_DIR}
 	@echo "Checking for memory leaks"
-	@sudo valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes --verbose --log-file=${LOG_DIR}/valgrind-out-0.txt ${TARGET}.debug ${ARGS_0}
-	@sudo valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes --verbose --log-file=${LOG_DIR}/valgrind-out-1.txt ${TARGET}.debug ${ARGS_1}
-	@sudo valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes --verbose --log-file=${LOG_DIR}/valgrind-out-2.txt ${TARGET}.debug ${ARGS_2}
-	@sudo valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes --verbose --log-file=${LOG_DIR}/valgrind-out-3.txt ${TARGET}.debug ${ARGS_3}
+	@valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes --verbose --log-file=${LOG_DIR}/valgrind-out-0.txt ${TARGET}.debug ${ARGS_0}
+	@valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes --verbose --log-file=${LOG_DIR}/valgrind-out-1.txt ${TARGET}.debug ${ARGS_1}
+	@valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes --verbose --log-file=${LOG_DIR}/valgrind-out-2.txt ${TARGET}.debug ${ARGS_2}
+	@valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes --verbose --log-file=${LOG_DIR}/valgrind-out-3.txt ${TARGET}.debug ${ARGS_3}
 	@echo "Memory leaks check done"
 	@echo "open logs folder to view the results"
 

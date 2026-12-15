@@ -32,7 +32,7 @@
 #endif
 
 #define CLEAR_CHAR "\b \b"
-#define FLOOD_INDECATOR "."
+#define FLOOD_INDECATOR "\r. "
 #define MAX_SEQ_REC 1024
 
 enum PING_FLAGS
@@ -86,7 +86,7 @@ typedef struct ping_config
     struct sockaddr_in dest_addr;
     short ip_type;
     int count;
-    int preload;
+    uint8_t preload;
     int timeout;
     int packet_size;
 } ping_config_t;
@@ -100,6 +100,7 @@ typedef struct ping_stats
     double mdev;
     __uint32_t sent;
     __uint32_t recieved;
+    double sum_squares_rrt;
     double lost;
     double total_rrt;
 } ping_stats_t;

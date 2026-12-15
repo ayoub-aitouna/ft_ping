@@ -1,29 +1,24 @@
 #include "../include/ping_report.h"
 
-void ping_report(double rtt, int seq, ping_config_t args)
+void ping_report(double rtt, int seq, char *sender_ip, ping_config_t args)
 {
 
     if (args.flags & PING_FLOOD)
     {
-        printf(CLEAR_CHAR);
+        fputs(CLEAR_CHAR, stdout);
+        fflush(stdout);
         return;
     }
     printf("%d bytes from ", args.packet_size + 8);
-    printf("%s", args.flags & PING_NO_REVERSE_DNS ? args.ip : args.hostname);
-    if (args.ip_type != ADRESS_IP4 && !(args.flags & PING_NO_REVERSE_DNS))
-        printf(" (%s) ", args.ip);
-    printf(" icmp_seq=%d ttl=%d time= %.2f ms\n", seq, args.ttl, rtt);
+    printf("%s: icmp_seq=%d ttl=%d time=%.3f ms\n", sender_ip, seq, args.ttl, rtt);
 }
 
 void ping_start_msg(ping_config_t args)
 {
-    // ip-header(20) + icmp-header(8) + icmp-payload(56)
-    int total_size = args.packet_size + 28;
-    char wb[1024];
-    memset(wb, 0, sizeof(wb));
-    if (args.ip_type != ADRESS_IP4 && !(args.flags & PING_NO_REVERSE_DNS))
-        sprintf(wb, " (%s) ", args.ip);
-    printf("%s %s%s %d(%d) bytes of data.\n", TARGET_NAME, args.flags & PING_NO_REVERSE_DNS ? args.ip : args.hostname, wb, args.packet_size, total_size);
+    printf("PING %s (%s): %d data bytes", args.hostname, args.ip, args.packet_size);
+    if (args.flags & PING_VEBROSE)
+        printf(", id 0x%x = %d", getpid(), getpid());
+    printf("\n");
 }
 
 void print_icmp_packet(icmp_packet_t *packet, char *title)
@@ -37,16 +32,26 @@ void print_icmp_packet(icmp_packet_t *packet, char *title)
            packet->icmp_hdr.un.echo.sequence, packet->icmp_hdr.checksum);
 
     printf("|---------------------------------------------------------------------|\n");
-    printf("| ICMP Payload: \n%s\n", packet->payload);
+    printf("| ICMP Payload: time:%lds:%ldns \n%s\n", packet->payload.timestamp.tv_sec, packet->payload.timestamp.tv_nsec, packet->payload.msg);
     printf("└---------------------------------------------------------------------┘\n");
 }
 
-double calculate_ping_stats(ping_stats_t *ping_stats)
+void calculate_ping_stats(ping_stats_t *ping_stats)
 {
     ping_stats->mdev = 0.0; // calculate it later
     int lost_count = ping_stats->sent - ping_stats->recieved;
     ping_stats->lost = ((float)lost_count / ping_stats->sent) * 100;
     ping_stats->avg = ping_stats->sum_rrt / ping_stats->recieved;
+
+    // 3. Inline Standard Deviation (mdev) calculation
+    double N = (double)ping_stats->recieved;
+    double variance = (ping_stats->sum_squares_rrt - ((ping_stats->sum_rrt * ping_stats->sum_rrt) / N)) / N;
+
+    // Handle minor floating-point precision inaccuracies around zero
+    if (variance < 0)
+        variance = 0;
+
+    ping_stats->mdev = sqrt(variance);
 }
 
 void update_ping_stats(ping_stats_t *statics, double rtt)
@@ -57,16 +62,16 @@ void update_ping_stats(ping_stats_t *statics, double rtt)
         statics->min = rtt;
     statics->recieved += 1;
     statics->sum_rrt += rtt;
+    statics->sum_squares_rrt += (rtt * rtt);
 }
 
 void static_report(ping_config_t args, ping_stats_t statics)
 {
     calculate_ping_stats(&statics);
-    printf("\n");
-    printf("--- %s ping ping_stats ---\n", args.hostname);
-    printf("%d packets transmitted, %d received, %.5f%% packet loss, time %.fms\n",
-           statics.sent, statics.recieved, statics.lost, statics.total_rrt);
+    printf("--- %s ping statistics ---\n", args.hostname);
+    printf("%d packets transmitted, %d packets received, %.0f%% packet loss\n",
+           statics.sent, statics.recieved, statics.lost);
     if (statics.recieved)
-        printf("rtt min/avg/max/mdev = %.3f/%.3f/%.3f/%.3f ms\n",
+        printf("round-trip min/avg/max/stddev = %.3f/%.3f/%.3f/%.3f ms\n",
                statics.min, statics.avg, statics.max, statics.mdev);
 }

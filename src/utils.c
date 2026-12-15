@@ -40,13 +40,24 @@ uint16_t checksum(void *packet, int packet_len)
     return result;
 }
 
-char *reverse_dns_lookup(struct sockaddr_in *addr)
+char *reverse_dns_lookup(struct sockaddr *addr, socklen_t addr_len)
 {
     char *buffer;
 
-    buffer = malloc(sizeof(char) * NI_MAXHOST);
-    if (getnameinfo((struct sockaddr *)addr, sizeof(struct sockaddr_in), buffer, NI_MAXHOST, NULL, 0, NI_NAMEREQD))
-        handle_exit("getnameinfo fialed", 0);
+    buffer = malloc(NI_MAXHOST);
+    if (buffer == NULL)
+    {
+        handle_exit("malloc failed to allocate buffer", 0);
+    }
+
+    int status = getnameinfo(addr, addr_len, buffer, NI_MAXHOST, NULL, 0, NI_NAMEREQD);
+
+    if (status != 0)
+    {
+        free(buffer); // Prevent a minor memory leak before exiting
+        // Translate the specific DNS error code into a human-readable string
+        handle_exit(gai_strerror(status), 0);
+    }
     return buffer;
 }
 
@@ -71,7 +82,7 @@ struct sockaddr_in dns_lookup(char *hostname)
     return dest_addr;
 }
 
-void handle_exit(char *msg, short vebrose)
+void handle_exit(const char *msg, short vebrose)
 {
     if (!vebrose)
     {
