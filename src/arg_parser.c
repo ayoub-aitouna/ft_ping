@@ -1,10 +1,10 @@
 #include "../include/arg_parser.h"
 
-int	parse_args(int ac, char **av, ping_config_t *args)
+int parse_args(int ac, char **av, ping_config_t *args)
 {
-	struct option *long_options;
-	char *short_options;
-	int opt;
+    struct option *long_options;
+    char *short_options;
+    int opt;
 
     if (!args)
         return 1;
@@ -12,13 +12,13 @@ int	parse_args(int ac, char **av, ping_config_t *args)
     args->ttl = 64;
     args->flags = 0x0;
     args->interval = 1;
-    args->count = -1;
+    args->count = 0;
     args->preload = 0;
     args->timeout = 0;
 
     short_options = "Vh"
                     "l:i:c:w:W:t:P:s:p:"
-                    "vfnT"
+                    "fnT"
                     "?";
     long_options = (struct option[]){
         {"ttl", required_argument, NULL, 't'},
@@ -30,6 +30,7 @@ int	parse_args(int ac, char **av, ping_config_t *args)
 
     while ((opt = getopt_long(ac, av, short_options, long_options, NULL)) != -1)
     {
+        unsigned long tmp;
         switch (opt)
         {
         case 'f':
@@ -38,18 +39,30 @@ int	parse_args(int ac, char **av, ping_config_t *args)
             break;
         case 'l':
             args->flags |= PING_PRELOAD;
-            args->preload = validate_int_value(optarg);
-            if (args->preload > 3)
-                handle_exit("cannot set preload to value greater than 3", 1);
+            if (!validate_ulong_range(optarg, 0, INT_MAX, &tmp))
+            {
+                printf("%s: invalid preload value (%s)\n", TARGET_NAME, optarg);
+                exit(1);
+            }
+            args->preload = (int)tmp;
             break;
         case 'n':
             args->flags |= PING_NO_REVERSE_DNS;
             break;
         case 't':
-            args->ttl = validate_int_value(optarg);
+            if (!validate_ulong_range(optarg, 1, 255, &tmp))
+            {
+                printf("%s: option value too big: %s\n", TARGET_NAME, optarg);
+                exit(1);
+            }
+            args->ttl = (int)tmp;
             break;
         case 'c':
-            args->count = validate_int_value(optarg);
+            if (!validate_ulong_range(optarg, 0, ULONG_MAX, &args->count))
+            {
+                printf("%s: invalid count value (%s)\n", TARGET_NAME, optarg);
+                exit(1);
+            }
             break;
         case 'i':
             args->interval = atof(optarg);
@@ -58,7 +71,12 @@ int	parse_args(int ac, char **av, ping_config_t *args)
             args->flags |= PING_VEBROSE;
             break;
         case 'w':
-            args->timeout = validate_int_value(optarg);
+            if (!validate_ulong_range(optarg, 1, INT_MAX, &tmp) || args->timeout < 0)
+            {
+                printf("%s: invalid timeout value (%s)\n", TARGET_NAME, optarg);
+                exit(1);
+            }
+            args->timeout = tmp;
             break;
         case 'V':
             print_version();
@@ -102,32 +120,21 @@ void print_version()
     printf("%s version 1.0.0\n", TARGET_NAME);
 }
 
-int validate_int_value(char *str)
+bool validate_ulong_range(const char *str, unsigned long min, unsigned long max, unsigned long *val)
 {
-    int len, i, value;
-    char wb[1025];
+    char *endptr;
+    unsigned long value;
 
-    len = strlen(str);
-    i = 0;
-
-    if (str[i] == '-' || str[i] == '+')
-        i++;
-    for (; i < len; i++)
-    {
-        if (!isdigit(str[i]))
-        {
-            sprintf(wb, "%s: invalid argument: %s", TARGET_NAME, str);
-            handle_exit(wb, 1);
-        }
-    }
-    value = atoi(str);
-    if (value < 0 || value > 65536)
-    {
-        sprintf(wb, "%s: invalid argument: '%s': out of range: 1 <= value <= 65536", TARGET_NAME, str);
-        handle_exit(wb, 1);
-    }
-
-    return value;
+    if (!str || *str == '\0' || isspace((unsigned char)*str) || *str == '-')
+        return false;
+    errno = 0;
+    value = strtoul(str, &endptr, 0);
+    if (endptr == str || *endptr != '\0')
+        return false;
+    if (errno == ERANGE || value < min || value > max)
+        return false;
+    *val = value;
+    return true;
 }
 
 void print_usage(void)

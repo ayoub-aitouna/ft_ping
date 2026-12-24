@@ -76,17 +76,29 @@ enum ARGUMENT_FLAGS
 #define PING_NO_REVERSE_DNS PING_NO_REVERSE_DNS
 };
 
+enum SENT_STATUS
+{
+    COUNT_LIMIT = -3,
+#define COUNT_LIMIT COUNT_LIMIT
+    TIMEOUT = -2,
+#define TIMEOUT TIMEOUT
+    SENT_FALUIRE = -1,
+#define SENT_FALUIRE SENT_FALUIRE
+    SENT_SUCCESS = 0,
+#define SENT_SUCCESS SENT_SUCCESS
+};
+
 typedef struct ping_config
 {
     char *hostname;
     char ip[INET_ADDRSTRLEN];
     __uint64_t flags;
     double interval;
-    __uint32_t ttl;
+    int ttl;
     struct sockaddr_in dest_addr;
-    short ip_type;
-    int count;
-    uint8_t preload;
+    unsigned long ip_type;
+    size_t count;
+    size_t preload;
     int timeout;
     int packet_size;
 } ping_config_t;

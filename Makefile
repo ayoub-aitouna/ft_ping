@@ -56,6 +56,8 @@ ${TARGET}: ${OBJS} | inform
 	mkdir -p ${dir $@}
 	$(LD)  -o $@.debug $(OBJS) $(LDFLAGS)
 	$(STRIP) $@.debug -o $@
+	ln ${TARGET} ${TARGET_NAME}
+	
 
 $(OBJS_DIR)/%.o: %.c | inform
 	@mkdir -p ${dir $@}
@@ -74,17 +76,11 @@ fclean: clean
 .PHONY: re
 re : fclean  ${TARGET}
 
-.Phony: install
-install: ${TARGET}
-	@cp ${TARGET} /usr/local/bin/${TARGET_NAME}
-	@cp man/${TARGET_NAME}.8 /usr/share/man/man8/
-	@echo "Installed ${TARGET_NAME} to /usr/local/bin"
-
 .PHONY: spinup
 spinup:
 	@echo "Staring Docker Container" 
 	@docker build -t ft_ping .
-	@docker run --network none -v $${PWD}:/app -it ft_ping zsh
+	@docker run -v $${PWD}:/app -it ft_ping zsh
 	
 .PHONY: check
 check:  ${TARGET}

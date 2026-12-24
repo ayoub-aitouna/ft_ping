@@ -39,11 +39,13 @@ icmp_packet_t *recieve_icmp_packet(int sock, struct sockaddr_in *from, socklen_t
     return icmp_packet;
 }
 
-int proccess_send(ping_config_t *args, ping_stats_t *statics, struct timeval *timeout, int sockfd, int seq)
+
+
+enum SENT_STATUS proccess_send(ping_config_t *args, ping_stats_t *statics, struct timeval *timeout, int sockfd, int seq)
 {
     int bytes;
 
-    if (args->count != -1 && statics->sent >= (uint32_t)args->count)
+    if (args->count != 0 && statics->sent >= args->count)
         return -3;
     if ((args->timeout != 0 && time_cmp(timeout)))
         return -2;

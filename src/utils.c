@@ -56,7 +56,7 @@ char *reverse_dns_lookup(struct sockaddr *addr, socklen_t addr_len)
     {
         free(buffer); // Prevent a minor memory leak before exiting
         // Translate the specific DNS error code into a human-readable string
-        handle_exit(gai_strerror(status), 0);
+        handle_exit(gai_strerror(status), 1);
     }
     return buffer;
 }
@@ -71,7 +71,7 @@ struct sockaddr_in dns_lookup(char *hostname)
     dest_addr.sin_family = AF_INET;
 
     if (!(hent = gethostbyname(hostname)))
-        handle_exit("Name or service not known", 0);
+        handle_exit(hstrerror(h_errno), 0);
 
     addr_list = (struct in_addr **)hent->h_addr_list;
 
