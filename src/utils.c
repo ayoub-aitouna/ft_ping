@@ -86,8 +86,9 @@ void handle_exit(const char *msg, short vebrose)
 {
     if (!vebrose)
     {
-        printf("%s terminated for the following reasons\n", TARGET_NAME);
-        perror(msg);
+        // printf("%s terminated for the following reasons\n", TARGET_NAME);
+        fprintf(stderr, "%s: %s\n", TARGET_NAME, msg);
+        // perror(msg);
     }
     else
         printf("Failed\n");

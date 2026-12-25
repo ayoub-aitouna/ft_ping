@@ -1,33 +1,12 @@
-CFG ?= debug
-
 CC = gcc
 CXX = g++
-LD = $(CC)
-STRIP = strip
-
-
-SRC = $(wildcard src/*.c src/**/*.c)
-	
-CFLAGS = -Wall -Wextra  -MMD -MP
-
+CFLAGS = -Wall -Wextra  -MMD -MP 
 LDFLAGS = -lm
 
+SRC = $(wildcard src/*.c src/**/*.c)
 TARGET_NAME = ft_ping
-
-ARGS_0 = -c 20 google.com
-ARGS_1 = -c 40 -f google.com
-ARGS_2 = -i 0.003 -c 300 -l 2 -n  google.com
-ARGS_3 = -h
-
-ifeq ($(CFG), debug)
-CFLAGS += -DDEBUG
-else
-CFLAGS += -O3 -DNDEBUG
-endif
-
-BUILD_DIR = build/$(CFG)
-BIN_DIR = bin/$(CFG)
-LOG_DIR = logs/$(CFG)
+BUILD_DIR = build
+BIN_DIR = bin
 
 OBJS_DIR = $(BUILD_DIR)/objs
 TARGET = ${BIN_DIR}/${TARGET_NAME}
@@ -37,40 +16,22 @@ DEPS=$(OBJS:.o=.d)
 .PHONY: all
 all: ${TARGET}
 
-.PHONY: inform
-inform:
-ifneq ($(CFG),release)
-ifneq ($(CFG),debug)
-	@echo "┌---------------------------------------------------------------------┐"
-	@echo "│                                                                     │" 
-	@echo "  invalide configuration "$(CFG)" specified.                           "
-	@echo "│ Possible choised for configuration are 'CFG=release' and 'CFG=debug'│"
-	@echo "│                                                                     │"
-	@echo "└---------------------------------------------------------------------┘"
-	@exit 1
-endif
-endif
-
-
-${TARGET}: ${OBJS} | inform
+${TARGET}: ${OBJS}
 	mkdir -p ${dir $@}
-	$(LD)  -o $@.debug $(OBJS) $(LDFLAGS)
-	$(STRIP) $@.debug -o $@
-	ln ${TARGET} ${TARGET_NAME}
-	
+	$(CC) -o $@ $(OBJS) $(LDFLAGS)
 
-$(OBJS_DIR)/%.o: %.c | inform
+$(OBJS_DIR)/%.o: %.c
 	@mkdir -p ${dir $@}
 	@$(CC) -c $(CFLAGS) -o $@ $<
 
 .PHONY: clean
 clean:
-	@rm -rf $(OBJS) $(DEPS) ${TARGET} ${TARGET_NAME} ${LOG_DIR}/* 
+	@rm -rf $(OBJS) $(DEPS)
 	@echo "deleted [Objects|Dependency files] & ${TARGET}"
 
 .PHONY: fclean
 fclean: clean
-	@rm -rf  build bin logs
+	@rm -rf  build bin
 	@echo "deleted build directory"
 
 .PHONY: re
@@ -81,28 +42,16 @@ spinup:
 	@echo "Staring Docker Container" 
 	@docker build -t ft_ping .
 	@docker run -v $${PWD}:/app -it ft_ping zsh
-	
-.PHONY: check
-check:  ${TARGET}
-	@mkdir -p ${LOG_DIR}
-	@echo "Checking for memory leaks"
-	@valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes --verbose --log-file=${LOG_DIR}/valgrind-out-0.txt ${TARGET}.debug ${ARGS_0}
-	@valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes --verbose --log-file=${LOG_DIR}/valgrind-out-1.txt ${TARGET}.debug ${ARGS_1}
-	@valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes --verbose --log-file=${LOG_DIR}/valgrind-out-2.txt ${TARGET}.debug ${ARGS_2}
-	@valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes --verbose --log-file=${LOG_DIR}/valgrind-out-3.txt ${TARGET}.debug ${ARGS_3}
-	@echo "Memory leaks check done"
-	@echo "open logs folder to view the results"
 
 
 .PHONY: help
 help:
-	@echo "Usage: make [target] [CFG=debug|release]"
+	@echo "Usage: make [target]"
 	@echo "Targets:"
 	@echo "   all      Build the project (default target)"
 	@echo "   clean    Remove object files and intermediate build files"
 	@echo "   fclean   Remove the build directory"
 	@echo "   re       Clean and rebuild"
-	@echo "   install  Installs the ${TARGET_NAME} binary"
 	@echo "   spinup   create a container and launch it for testing"
 	@echo "   help     Show this help message"
 	
