@@ -37,13 +37,6 @@ fclean: clean
 .PHONY: re
 re : fclean  ${TARGET}
 
-.PHONY: spinup
-spinup:
-	@echo "Staring Docker Container" 
-	@docker build -t ft_ping .
-	@docker run -v $${PWD}:/app -it ft_ping zsh
-
-
 .PHONY: help
 help:
 	@echo "Usage: make [target]"
