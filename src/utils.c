@@ -94,3 +94,21 @@ void handle_exit(const char *msg, short vebrose)
         printf("Failed\n");
     exit(EXIT_FAILURE);
 }
+
+
+double ft_sqrt(double x)
+{
+    if (x < 0.0)
+        return (0.0 / 0.0);
+    if (x == 0.0 || x == 1.0)
+        return (x);
+
+    double guess = x;
+    double prev;
+    do {
+        prev = guess;
+        guess = 0.5 * (guess + x / guess);
+    } while (guess != prev);
+
+    return (guess);
+}

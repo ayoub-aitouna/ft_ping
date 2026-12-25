@@ -1,7 +1,7 @@
 CC = gcc
 CXX = g++
 CFLAGS = -Wall -Wextra  -MMD -MP 
-LDFLAGS = -lm
+LDFLAGS =
 
 SRC = $(wildcard src/*.c src/**/*.c)
 TARGET_NAME = ft_ping

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "./types.h"
-#include <math.h>
+#include "./utils.h"
 
 void ping_report(double rtt, int seq, char *sender_ip, ping_config_t args);
 void print_icmp_packet(icmp_packet_t *packet, char *title);

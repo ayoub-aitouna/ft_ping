@@ -51,7 +51,7 @@ void calculate_ping_stats(ping_stats_t *ping_stats)
     if (variance < 0)
         variance = 0;
 
-    ping_stats->mdev = sqrt(variance);
+    ping_stats->mdev = ft_sqrt(variance);
 }
 
 void update_ping_stats(ping_stats_t *statics, double rtt)
